@@ -1,0 +1,139 @@
+# Default values for the reusable MERN application components.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 2
+
+# This will override the release/chart name labels and selectors
+nameOverride: ""
+fullnameOverride: ""
+component: "" # e.g. frontend, backend, database
+
+image:
+  repository: nginx
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+  # Annotations to add to the service account (e.g. AWS EKS IRSA)
+  # annotations:
+  #   eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/my-app-role
+  annotations: {}
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: ""
+  # Optional image pull secrets specific to the ServiceAccount
+  imagePullSecrets: []
+
+# Pod annotations
+podAnnotations: {}
+
+# Security context configuration for production workloads
+podSecurityContext:
+  fsGroup: 2000
+
+securityContext:
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 80
+  # targetPort will use the service.port value unless overridden here
+  # externalPort is what the service exposes (default to port if not set)
+  externalPort: 80
+  # nodePort: 30080
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: "alb"
+  annotations:
+    # Default annotations for AWS ALB Ingress Controller on EKS
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:123456789012:certificate/xyz
+  hosts:
+    - host: chart-example.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: chart-example-tls
+  #    hosts:
+  #      - chart-example.local
+
+# Define resource requests and limits for production reliability
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+# Environment variables to be loaded via ConfigMap
+# env:
+#   NODE_ENV: production
+#   PORT: "5000"
+env: {}
+
+# Sensitive environment variables to be loaded via Secret (encoded automatically)
+# secretEnv:
+#   JWT_SECRET: supersecrettoken
+#   SMTP_PASS: secretsmtppassword
+secretEnv: {}
+
+# Existing config maps and secrets to load env variables from (if created externally)
+externalConfigMaps: []
+externalSecrets: []
+
+# Probes for readiness and liveness checks
+probes:
+  liveness:
+    enabled: true
+    path: /
+    # port: 80 # If not set, defaults to service.port
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    enabled: true
+    path: /
+    # port: 80 # If not set, defaults to service.port
+    initialDelaySeconds: 15
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+# Strategy for deployment updates
+rollingUpdate:
+  maxSurge: 25%
+  maxUnavailable: 0
+
+# HA configurations
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Additional labels to append to all metadata
+additionalLabels: {}
